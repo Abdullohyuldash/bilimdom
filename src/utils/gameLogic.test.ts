@@ -42,6 +42,32 @@ test('every grade has at least 6 valid questions with complete translations', ()
   assert.ok(QUESTIONS.length >= 24);
 });
 
+test('correct choices are balanced across answer positions within each grade', () => {
+  for (const grade of GRADES) {
+    const counts = [0, 0, 0];
+    for (const question of getQuestionsByGrade(grade)) {
+      assert.equal(question.options.uz.length, counts.length, question.id);
+      assert.ok(Number.isInteger(question.correctIndex) &&
+        question.correctIndex >= 0 && question.correctIndex < counts.length, question.id);
+      counts[question.correctIndex]++;
+    }
+    assert.ok(counts.every((count) => count > 0), `Grade ${grade}: ${counts}`);
+    assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `Grade ${grade}: ${counts}`);
+  }
+});
+
+test('a moved correct option stays aligned in all three languages', () => {
+  const rain = QUESTIONS.find((question) => question.id === 'g2-condition-rain');
+  assert.ok(rain);
+  for (const lang of LANGUAGES) {
+    const right = rain.options[lang].findIndex((option) => option.startsWith('☂️'));
+    const wrong = rain.options[lang].findIndex((option) => option.startsWith('😎'));
+    assert.ok(right >= 0 && wrong >= 0, lang);
+    assert.equal(evaluateAnswer(rain, right).isCorrect, true, lang);
+    assert.equal(evaluateAnswer(rain, wrong).isCorrect, false, lang);
+  }
+});
+
 test('i18n dictionary covers all three languages completely', () => {
   assert.equal(LANGUAGE_OPTIONS.length, 3);
   for (const lang of LANGUAGES) {
